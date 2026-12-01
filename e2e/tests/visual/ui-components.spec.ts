@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { MoleculeViewerPage } from '../../page-objects';
+import { holdResponse } from '../../helpers';
 
 test.describe('UI Components Visual Tests', () => {
   let moleculeViewer: MoleculeViewerPage;
@@ -112,19 +113,20 @@ test.describe('UI Components Visual Tests', () => {
 
   test.describe('Loading State', () => {
     test('[UC-11] should match snapshot for loading overlay', async ({ page }) => {
-      // Start loading without waiting for completion
-      moleculeViewer.page.getByRole('button', { name: 'Caffeine' }).click();
+      // The local sample would arrive before the overlay could be captured
+      const { release } = await holdResponse(page, '**/sample-molecules/caffeine.pdb');
+      const overlay = moleculeViewer.canvas.loadingOverlay;
 
-      // Try to capture loading state (may be too fast)
-      await moleculeViewer.page.waitForTimeout(50);
+      await page.getByRole('button', { name: 'Caffeine' }).click({ force: true });
+      await expect(overlay).toBeVisible();
 
-      const loadingVisible = await moleculeViewer.canvas.loadingOverlay.isVisible();
-      if (loadingVisible) {
-        const loadingScreenshot = await moleculeViewer.canvas.loadingOverlay.screenshot();
-        expect(loadingScreenshot).toMatchSnapshot('loading-overlay.png');
-      }
+      // Nothing is behind the overlay yet: the viewer mounts with the first structure
+      const image = await overlay.screenshot({ animations: 'disabled' });
+      // Before comparing, so a slow run can't reach the app's fetch timeout
+      release();
+      expect(image).toMatchSnapshot('loading-overlay.png');
 
-      // Wait for load to complete
+      await expect(overlay).toBeHidden();
       await moleculeViewer.waitForMoleculeLoaded();
     });
   });

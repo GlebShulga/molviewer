@@ -84,8 +84,14 @@ Playwright performs "actionability checks" before each action, including a stabi
    await saveButton.click({ force: true });
    ```
 
-2. **Add `waitForTimeout()` after force clicks**
+2. **After a force click, wait for its result**
+   Use a waiting assertion (`expect(...).toBeVisible()` and the like). Use `waitForTimeout()` only when nothing on the page shows that the click has taken effect.
    ```typescript
+   // GOOD - waits until the click has taken effect
+   await button.click({ force: true });
+   await expect(panel).toBeVisible();
+
+   // ONLY when nothing visible changes
    await button.click({ force: true });
    await page.waitForTimeout(300); // Allow React state to update
    ```

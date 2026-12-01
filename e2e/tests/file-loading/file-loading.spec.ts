@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { MoleculeViewerPage } from '../../page-objects';
+import { holdResponse } from '../../helpers';
 import { molecules } from '../../fixtures';
 import path from 'path';
 
@@ -158,16 +159,16 @@ test.describe('File Loading', () => {
 
   test.describe('Loading State', () => {
     test('[FL-11] should show loading overlay while loading', async ({ page }) => {
-      // Start loading without waiting
-      moleculeViewer.page.getByRole('button', { name: 'Caffeine' }).click();
+      // The local sample would arrive before the overlay could be seen
+      const { release } = await holdResponse(page, '**/sample-molecules/caffeine.pdb');
+      const overlay = moleculeViewer.canvas.loadingOverlay;
 
-      // Check for loading state (may be brief)
-      // Note: This might be flaky if loading is too fast
-      await expect(moleculeViewer.canvas.loadingOverlay).toBeVisible({ timeout: 5000 }).catch(() => {
-        // Loading may have completed too fast, that's okay
-      });
+      await page.getByRole('button', { name: 'Caffeine' }).click({ force: true });
+      await expect(overlay).toBeVisible();
+      await expect(overlay).toContainText('Loading molecule...');
+      release();
 
-      // Eventually it should complete
+      await expect(overlay).toBeHidden();
       await moleculeViewer.waitForMoleculeLoaded();
       const isLoaded = await moleculeViewer.isMoleculeLoaded();
       expect(isLoaded).toBe(true);

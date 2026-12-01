@@ -27,7 +27,9 @@ export class Canvas3DPage {
   constructor(page: Page) {
     this.page = page;
     this.canvas = page.locator('canvas');
-    this.loadingOverlay = page.locator('[class*="loadingOverlay"]');
+    // The class alone also matches the "Loading viewer..." fallback and the
+    // welcome screen's button spinner
+    this.loadingOverlay = page.locator('[class*="loadingOverlay"]').filter({ hasText: 'Loading molecule' });
     this.errorMessage = page.locator('[class*="errorMessage"]');
     this.emptyState = page.locator('[class*="emptyState"]');
   }
