@@ -160,7 +160,7 @@ describe('renderPdbLanding (3DNI fixtures)', () => {
     expect(meta.pageInfoHtml).toContain('<h1>4HHB: Human deoxyhaemoglobin in 3D</h1>');
   });
 
-  async function details3dni(patch: { title?: string; entities?: [] }) {
+  async function details3dni(patch: { id?: string; title?: string; entities?: [] }) {
     const { fetchImpl } = fixtureFetch();
     const result = await fetchPdbDetails('3DNI', { fetchImpl });
     if (result.status !== 'ok') throw new Error('3DNI fixture did not load');
@@ -179,6 +179,34 @@ describe('renderPdbLanding (3DNI fixtures)', () => {
     const { meta } = renderPdbLanding('3DNI', await details3dni({ title: undefined, entities: [] }), ORIGIN);
     expect(meta.title).toBe('3DNI in 3D | MolViewer');
     expect(meta.pageInfoHtml).toContain('<h1>PDB entry 3DNI in 3D</h1>');
+  });
+
+  it('indexes curated entries only', async () => {
+    const { fetchImpl } = fixtureFetch();
+    const curated = renderPdbLanding('3DNI', await fetchPdbDetails('3DNI', { fetchImpl }), ORIGIN);
+    expect(curated.meta.robots).toBe('index, follow');
+
+    // 3DNI's data under an ID outside data/popularPdbs.json: still a full page, not in the index.
+    const other = renderPdbLanding('2W72', await details3dni({ id: '2W72' }), ORIGIN);
+    expect(other.status).toBe(200);
+    expect(other.meta.robots).toBe('noindex, follow');
+    expect(other.meta.canonicalUrl).toBe(`${ORIGIN}/pdb/2W72`);
+
+    const fallback = renderPdbLanding('1ABC', { status: 'error', message: 'timeout' }, ORIGIN);
+    expect(fallback.status).toBe(200);
+    expect(fallback.meta.robots).toBe('noindex, follow');
+    // A curated entry stays in the index while RCSB is down.
+    expect(renderPdbLanding('3DNI', { status: 'error', message: 'timeout' }, ORIGIN).meta.robots).toBe('index, follow');
+  });
+
+  it('nofollows related entries outside the catalog', async () => {
+    const { fetchImpl } = fixtureFetch();
+    const { meta } = renderPdbLanding('4HHB', await fetchPdbDetails('4HHB', { fetchImpl }), ORIGIN);
+    const related = between(meta.pageInfoHtml ?? '', 'id="related"', '</ul>');
+    expect(related).toContain('<a href="/pdb/2DN1">2DN1</a>');
+    expect(related).toContain('<a href="/pdb/2W72" rel="nofollow">2W72</a>');
+    // The UniProt accession links to its AlphaFold page, which is curated.
+    expect(meta.pageInfoHtml).toContain('<a href="/af/P69905">P69905</a>');
   });
 
   it('404s unknown entries without a canonical', async () => {
@@ -212,6 +240,21 @@ describe('renderAfLanding', () => {
     expectCompleteDatasets(meta.jsonLd);
   });
 
+  it('indexes curated models only and nofollows uncurated PDB entries', async () => {
+    const { fetchImpl } = fixtureFetch();
+    const curated = renderAfLanding('P69905', await fetchAfDetails('P69905', { fetchImpl }), ORIGIN);
+    expect(curated.meta.robots).toBe('index, follow');
+    const table = between(curated.meta.pageInfoHtml ?? '', 'id="experimental"', '</table>');
+    expect(table).toContain('<a href="/pdb/1A3N">1A3N</a>');
+    expect(table).toContain('<a href="/pdb/1BAB" rel="nofollow">1BAB</a>');
+
+    const other = renderAfLanding('O15350', await fetchAfDetails('O15350', { fetchImpl }), ORIGIN);
+    expect(other.status).toBe(200);
+    expect(other.meta.robots).toBe('noindex, follow');
+    expect(other.meta.canonicalUrl).toBe(`${ORIGIN}/af/O15350`);
+    expect(renderAfLanding('O15350', { status: 'error', message: 'timeout' }, ORIGIN).meta.robots).toBe('noindex, follow');
+  });
+
   it('404s accessions without an AlphaFold model', async () => {
     const { fetchImpl } = fixtureFetch();
     const { status } = renderAfLanding('Q9ZZZ8', await fetchAfDetails('Q9ZZZ8', { fetchImpl }), ORIGIN);
@@ -225,6 +268,15 @@ describe('renderShareLanding', () => {
     expect(status).toBe(200);
     expect(meta.canonicalUrl).toBe(`${ORIGIN}/pdb/4HHB`);
     expect(meta.robots).toBe('index, follow');
+    expect(meta.pageInfoHtml).toContain('<a href="/pdb/4HHB">4HHB</a>');
+  });
+
+  it('keeps shares of an uncurated structure out of the index', () => {
+    const { status, meta } = renderShareLanding('abcdefgh1234', { structures: [{ name: '2W72', source: { type: 'rcsb', id: '2W72' } }] }, ORIGIN);
+    expect(status).toBe(200);
+    expect(meta.canonicalUrl).toBeNull();
+    expect(meta.robots).toBe('noindex, follow');
+    expect(meta.pageInfoHtml).toContain('<a href="/pdb/2W72" rel="nofollow">2W72</a>');
   });
 
   it('keeps multi-structure and local-file scenes out of the index', () => {

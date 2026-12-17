@@ -3,7 +3,8 @@
  * Fetches entry details (site/upstream/pdb.ts), renders the visible text and
  * metadata (site/render/pdbPage.ts) into the SPA shell. The SPA then loads the
  * structure from the pathname. Unknown IDs get 404 + noindex; if RCSB is
- * unreachable the page still renders with defaults and status 200.
+ * unreachable the page still renders with defaults and status 200. Entries
+ * outside data/popularPdbs.json get `noindex, follow` (site/catalog.ts).
  */
 import { fetchPdbDetails } from '../../site/upstream/pdb';
 import { renderPdbLanding } from '../../site/render/pdbPage';

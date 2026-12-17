@@ -9,6 +9,7 @@ import { formatDate, formatResolution } from './format';
 import { collectionHref, collectionsContaining, FEATURED_COLLECTIONS } from '../collections';
 import { renderFooter } from '../nav';
 import { ogImage, siteOgImage } from '../ogImages';
+import { structureAnchor, structureRobots } from '../catalog';
 import { oembedLink, type LandingRender } from './pdbPage';
 
 function name(d: AfDetails): string {
@@ -64,7 +65,7 @@ function renderPdbStructures(d: AfDetails): string {
   const rows = d.pdbStructures
     .map(
       (p) =>
-        `<tr><td><a href="/pdb/${escapeHtml(p.id)}">${escapeHtml(p.id)}</a></td><td>${escapeHtml(p.method ?? '')}</td><td>${p.resolution ? `${formatResolution(p.resolution)} Å` : ''}</td><td>${escapeHtml(p.chains ?? '')}</td></tr>`
+        `<tr><td>${structureAnchor('pdb', p.id, escapeHtml(p.id))}</td><td>${escapeHtml(p.method ?? '')}</td><td>${p.resolution ? `${formatResolution(p.resolution)} Å` : ''}</td><td>${escapeHtml(p.chains ?? '')}</td></tr>`
     )
     .join('');
   const more =
@@ -114,6 +115,7 @@ function fallbackPage(id: string, origin: string): LandingRender {
       title: `${id} AlphaFold structure · 3D viewer | MolViewer`,
       description: `View the AlphaFold prediction for UniProt ${id} in 3D in your browser, free with no install. Color by pLDDT confidence and measure distances.`,
       canonicalUrl: `${origin}/af/${id}`,
+      robots: structureRobots('af', id),
       ogImage: ogImage(origin, { kind: 'af', id }),
       pageInfoHtml: `<div class="page-info-inner">
 <h1>AlphaFold prediction ${escapeHtml(id)}</h1>
@@ -196,6 +198,7 @@ ${renderFooter(FEATURED_COLLECTIONS)}`;
       title,
       description,
       canonicalUrl,
+      robots: structureRobots('af', d.id),
       ogImage: ogImage(origin, { kind: 'af', id: d.id }),
       jsonLd: [
         {

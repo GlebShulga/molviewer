@@ -32,7 +32,7 @@ MolViewer is a molecular visualization application built with:
 - `pnpm mcp:dev` / `pnpm mcp:host` / `pnpm mcp:deploy` / `pnpm package:app` - ChatGPT/Claude app server, local test host, deploy, submission ZIP (see `workers/mcp/README.md`)
 
 ## Site / SEO Architecture
-- **Landing pages** (`/pdb/:id`, `/af/:id`, `/s/:id`, `/embed/*`, `/compound/cid/:cid`) are Pages Functions in `functions/`. Data comes from `site/upstream/` (RCSB, PDBe, AlphaFold, UniProt), HTML and metadata from `site/render/`, injected into the SPA shell by `site/render/shell.ts`. Unknown IDs return 404.
+- **Landing pages** (`/pdb/:id`, `/af/:id`, `/s/:id`, `/embed/*`, `/compound/cid/:cid`) are Pages Functions in `functions/`. Data comes from `site/upstream/` (RCSB, PDBe, AlphaFold, UniProt), HTML and metadata from `site/render/`, injected into the SPA shell by `site/render/shell.ts`. Unknown IDs return 404. IDs outside `data/popularPdbs.json` / `data/alphafold.json` get `noindex, follow`, and links to them carry `rel="nofollow"` (`site/catalog.ts`).
 - **Static pages** (tool pages, `/learn/*`, `/about`, `/compare`, `/collections/*`, `/compounds`, `/compound/:slug`), sitemaps and social cards are generated at build time by `site/build/` (a Vite plugin) from `site/content/` and `data/*.json`. The build fails on broken internal links.
 - Visible page text lives in `<section id="page-info">` **outside** `#root` (React would replace anything inside `#root`), between `<!--page-info:start-->`/`<!--page-info:end-->` markers.
 - `functions/_middleware.ts` 404s unknown paths (index.html carries a `mv-spa-shell` marker that real pages remove) and sets the CSP header (`site/csp.ts`). There is no CSP `<meta>` tag.

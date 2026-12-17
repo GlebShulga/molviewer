@@ -11,14 +11,9 @@
  * - Other PubChem compounds: PubChem's 2D drawing (300x300 PNG).
  * - Everything else (other AlphaFold models): the site image.
  */
-import pdbData from '../data/popularPdbs.json';
-import afData from '../data/alphafold.json';
-import type { AfSeed, PdbSeed } from './dataTypes';
+import { CATALOG_AF_IDS, CATALOG_PDB_IDS } from './catalog';
 import { cidForSlug, slugForCid } from './compoundSlugs';
 import type { StructureRoute } from './routes';
-
-export const OG_PDB_IDS = new Set((pdbData as { pdbs: PdbSeed[] }).pdbs.map((p) => p.id));
-export const OG_AF_IDS = new Set((afData as { entries: AfSeed[] }).entries.map((a) => a.id));
 
 export interface OgImage {
   url: string;
@@ -49,11 +44,11 @@ export function compoundImageUrl(cid: number): string {
 export function ogImage(origin: string, target: StructureRoute): OgImage {
   switch (target.kind) {
     case 'pdb':
-      return OG_PDB_IDS.has(target.id)
+      return CATALOG_PDB_IDS.has(target.id)
         ? { url: `${origin}/og/pdb/${target.id}.png`, ...CARD }
         : { url: `${origin}/api/og/pdb/${target.id}.png`, ...RCSB_IMAGE };
     case 'af':
-      return OG_AF_IDS.has(target.id) ? { url: `${origin}/og/af/${target.id}.png`, ...CARD } : siteOgImage(origin);
+      return CATALOG_AF_IDS.has(target.id) ? { url: `${origin}/og/af/${target.id}.png`, ...CARD } : siteOgImage(origin);
     case 'compound':
       return cidForSlug(target.slug) !== undefined ? { url: `${origin}/og/compound/${target.slug}.png`, ...CARD } : siteOgImage(origin);
     case 'cid': {

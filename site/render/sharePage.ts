@@ -1,15 +1,16 @@
 /**
  * /s/:id share links: metadata for the shared scene. Shares of exactly one
- * PDB or AlphaFold structure point their canonical at that structure's
- * landing page, so shared links build authority for the real page. Other
- * scenes (several structures, local files, external URLs) match no landing
- * page and are kept out of the index.
+ * curated PDB or AlphaFold structure (site/catalog.ts) point their canonical
+ * at that structure's landing page, so shared links build authority for the
+ * real page. Other scenes (uncurated IDs, several structures, local files,
+ * external URLs) are kept out of the index.
  */
 import type { ShellMeta } from './shell';
 import { escapeHtml } from './html';
 import { renderFooter } from '../nav';
 import { FEATURED_COLLECTIONS } from '../collections';
 import { ogImage, siteOgImage } from '../ogImages';
+import { inCatalog, structureAnchor } from '../catalog';
 import { sourceRoute, structurePath, type SourceLike, type StructureRoute } from '../routes';
 
 /**
@@ -67,8 +68,12 @@ export function renderShareLanding(
   const { structures, measurementCount } = summarizeShare(share);
   const names = structures.map((s) => s.name).slice(0, 4);
   const single = structures.length === 1 ? structures[0] : undefined;
-  // Only a lone PDB entry or AlphaFold model matches a landing page closely enough for a canonical.
-  const singleRoute = single?.route && (single.route.kind === 'pdb' || single.route.kind === 'af') ? single.route : null;
+  // Only a lone PDB entry or AlphaFold model matches a landing page closely
+  // enough for a canonical, and only a curated one: the others are noindex.
+  const singleRoute =
+    single?.route && (single.route.kind === 'pdb' || single.route.kind === 'af') && inCatalog(single.route.kind, single.route.id)
+      ? single.route
+      : null;
   const singlePath = singleRoute ? structurePath(singleRoute) : null;
 
   const shown = names.length ? names.join(', ') : 'an empty scene';
@@ -77,14 +82,15 @@ export function renderShareLanding(
 
   const list = structures
     .map((s) => {
-      const path = s.route ? structurePath(s.route) : null;
       const label = escapeHtml(s.name);
+      if (s.route?.kind === 'pdb' || s.route?.kind === 'af') return `<li>${structureAnchor(s.route.kind, s.route.id, label)}</li>`;
+      const path = s.route ? structurePath(s.route) : null;
       return `<li>${path ? `<a href="${escapeHtml(path)}">${label}</a>` : label}</li>`;
     })
     .join('');
 
-  // Any lone structure gets its picture, a compound too, although only PDB and
-  // AlphaFold shares get a canonical (singleRoute above).
+  // Any lone structure gets its picture, a compound too, although only curated
+  // PDB and AlphaFold shares get a canonical (singleRoute above).
   const image = single?.route ? ogImage(origin, single.route) : siteOgImage(origin);
 
   return {

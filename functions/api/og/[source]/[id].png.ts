@@ -13,7 +13,8 @@
  *
  * The page's og:image:type/width/height come from site/ogImages.ts.
  */
-import { OG_AF_IDS, OG_PDB_IDS, rcsbImageUrl, SQUARE_FALLBACK } from '../../../../site/ogImages';
+import { rcsbImageUrl, SQUARE_FALLBACK } from '../../../../site/ogImages';
+import { CATALOG_AF_IDS, CATALOG_PDB_IDS } from '../../../../site/catalog';
 import { PDB_ID_RE } from '../../../../site/identifiers';
 import { USER_AGENT } from '../../../../site/upstream/http';
 
@@ -27,7 +28,7 @@ export const onRequestGet: PagesFunction = async ({ request, params }) => {
 
   // Curated IDs are checked here, never through ogImage(): for other PDB IDs
   // that returns this very URL.
-  if ((source === 'pdb' && OG_PDB_IDS.has(id)) || (source === 'af' && OG_AF_IDS.has(id))) {
+  if ((source === 'pdb' && CATALOG_PDB_IDS.has(id)) || (source === 'af' && CATALOG_AF_IDS.has(id))) {
     return Response.redirect(`${origin}/og/${source}/${id}.png`, 301);
   }
   if (source !== 'pdb' || !PDB_ID_RE.test(id)) return Response.redirect(`${origin}/og-image.png`, 302);

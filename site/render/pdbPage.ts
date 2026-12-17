@@ -12,6 +12,7 @@ import { formatDate, formatMethod, formatRange, formatResolution, listJoin, meth
 import { collectionHref, collectionsContaining, FEATURED_COLLECTIONS } from '../collections';
 import { renderFooter } from '../nav';
 import { ogImage, siteOgImage } from '../ogImages';
+import { structureAnchor, structureRobots } from '../catalog';
 
 export interface LandingRender {
   status: 200 | 404;
@@ -140,7 +141,7 @@ function fasta(d: PdbDetails, e: PolymerEntity): string {
 function uniprotLink(d: PdbDetails, accession: string): string {
   const a = escapeHtml(accession);
   return d.alphafoldIds.includes(accession)
-    ? `<a href="/af/${a}">${a}</a> <span class="note">(AlphaFold model)</span>`
+    ? `${structureAnchor('af', accession, a)} <span class="note">(AlphaFold model)</span>`
     : `<a href="https://www.uniprot.org/uniprotkb/${a}" rel="noopener">${a}</a>`;
 }
 
@@ -219,7 +220,7 @@ function renderRelated(d: PdbDetails): string {
         const extra = [r.resolution ? `${formatResolution(r.resolution)} Å` : '', r.title ? clean(toSentenceCase(r.title), 90) : '']
           .filter(Boolean)
           .join(', ');
-        return `<li><a href="/pdb/${escapeHtml(r.id)}">${escapeHtml(r.id)}</a>${extra ? ` <span class="note">${escapeHtml(extra)}</span>` : ''}</li>`;
+        return `<li>${structureAnchor('pdb', r.id, escapeHtml(r.id))}${extra ? ` <span class="note">${escapeHtml(extra)}</span>` : ''}</li>`;
       })
       .join('');
     parts.push(
@@ -332,6 +333,7 @@ function fallbackPage(id: string, origin: string): LandingRender {
       title: `${id} in 3D | MolViewer`,
       description: `View PDB structure ${id} in 3D in your browser, free with no install. Explore helices and sheets, chains, ligands and measure distances.`,
       canonicalUrl,
+      robots: structureRobots('pdb', id),
       ogImage: ogImage(origin, { kind: 'pdb', id }),
       pageInfoHtml: `<div class="page-info-inner">
 <h1>PDB entry ${escapeHtml(id)} in 3D</h1>
@@ -427,6 +429,7 @@ ${renderFooter(FEATURED_COLLECTIONS)}`;
       title,
       description,
       canonicalUrl,
+      robots: structureRobots('pdb', d.id),
       ogImage: ogImage(origin, { kind: 'pdb', id: d.id }),
       jsonLd: [
         {

@@ -1,7 +1,8 @@
 /**
  * GET /af/:id: landing page for an AlphaFold prediction by UniProt accession.
  * Existence is decided by AlphaFold DB, not UniProt: many UniProt entries have
- * no model, and UniProt answers obsolete accessions with 200.
+ * no model, and UniProt answers obsolete accessions with 200. Accessions
+ * outside data/alphafold.json get `noindex, follow` (site/catalog.ts).
  */
 import { fetchAfDetails } from '../../site/upstream/af';
 import { renderAfLanding } from '../../site/render/afPage';
